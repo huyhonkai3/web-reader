@@ -1,0 +1,38 @@
+:root {
+  --color-canvas: #faf8f4;
+  --color-surface: #ffffff;
+  --color-text: #23241f;
+  --color-muted: #57584f;
+  --color-accent: #275647;
+  --color-accent-hover: #1c4135;
+  --color-accent-active: #17352c;
+  --color-on-accent: #ffffff;
+  --color-selected: #e8f0eb;
+  --color-border: #dedcd4;
+  --color-control-border: #85867b;
+  --color-error: #963224;
+  --color-error-bg: #fff1ed;
+
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+  --space-64: 4rem;
+
+  --font-sans: "Noto Sans", system-ui, "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif", Georgia, "Times New Roman", serif;
+  --font-size-ui: 0.875rem;
+  --font-size-app-title: 2rem;
+  --font-size-reader: 1.25rem;
+  --line-height-ui: 1.5;
+  --line-height-reader: 1.75;
+
+  --control-min-height: 44px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --shadow-panel: 0 8px 28px rgb(35 36 31 / 10%);
+  --transition-control: 120ms ease-out;
+}

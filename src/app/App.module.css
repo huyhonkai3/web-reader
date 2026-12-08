@@ -1,0 +1,58 @@
+.openScreen {
+    display: grid;
+    min-height: 100vh;
+    min-height: 100dvh;
+    place-items: center;
+    padding: var(--space-32) var(--space-16)
+}
+
+.openContent {
+    width: min(100%, 27.5rem);
+    text-align: center
+}
+
+.title {
+    margin: 0;
+    font: 600 var(--font-size-app-title) / 1.2 var(--font-serif);
+}
+
+.description {
+    margin: var(--space-8) 0 0;
+    color: var(--color-muted);
+}
+
+.openButton {
+    min-height: var(--control-min-height);
+    margin-block-start: var(--space-24);
+    padding: var(--space-8) var(--space-16);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background-color: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+    transition: background-color var(--transition-control);
+}
+
+.openButton:enabled {
+    cursor: pointer;
+}
+
+.openButton:enabled:hover {
+    background-color: var(--color-accent-hover);
+}
+
+.openButton:enabled:active {
+    background-color: var(--color-accent-active);
+}
+
+.openButton:disabled {
+    border-color: var(--color-control-border);
+    background-color: var(--clor-selected);
+    color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .openButton {
+        transition: none;
+    }
+}
