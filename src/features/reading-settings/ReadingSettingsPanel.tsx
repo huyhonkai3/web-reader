@@ -19,8 +19,8 @@ export function ReadingSettingsPanel({
   onChange,
   onClose
 }: PanelProps) {
-  const panelRef = useRef<HTMLElement>(null)
-  const fontRef = useRef<HTMLElement>(null)
+  const panelRef = useRef<HTMLElement>(null);
+  const fontRef = useRef<HTMLSelectElement>(null);
 
   function closeAndFocusTrigger() {
     onClose()

@@ -30,8 +30,11 @@ export async function readTextFile(file: File): Promise<ImportResult> {
     return { ok: false, code: "INVALID_ENCODING" }
   }
 
+  // Chuẩn hóa ký tự xuống dòng Windows (CRLF) thành LF.
+  text = text.replace(/\r\n/g, "\n");
+
   if (text.trim().length === 0) {
-    return { ok: false, code: "EMPTY_TEXT"}
+    return { ok: false, code: "EMPTY_TEXT" };
   }
 
   try {
