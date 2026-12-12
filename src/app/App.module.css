@@ -1,58 +1,110 @@
 .openScreen {
-    display: grid;
-    min-height: 100vh;
-    min-height: 100dvh;
-    place-items: center;
-    padding: var(--space-32) var(--space-16)
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  padding: var(--space-32) var(--space-16);
 }
 
 .openContent {
-    width: min(100%, 27.5rem);
-    text-align: center
+  width: min(100%, 27.5rem);
+  text-align: center;
 }
 
 .title {
-    margin: 0;
-    font: 600 var(--font-size-app-title) / 1.2 var(--font-serif);
+  margin: 0;
+  font: 600 var(--font-size-app-title) / 1.2 var(--font-serif);
 }
 
 .description {
-    margin: var(--space-8) 0 0;
-    color: var(--color-muted);
+  margin: var(--space-8) 0 0;
+  color: var(--color-muted);
 }
 
 .openButton {
-    min-height: var(--control-min-height);
-    margin-block-start: var(--space-24);
-    padding: var(--space-8) var(--space-16);
-    border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    background-color: var(--color-accent);
-    color: var(--color-on-accent);
-    font-weight: 600;
-    transition: background-color var(--transition-control);
+  min-height: var(--control-min-height);
+  padding: var(--space-8) var(--space-16);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color var(--transition-control);
 }
 
-.openButton:enabled {
-    cursor: pointer;
+.openButton:hover {
+  background-color: var(--color-accent-hover);
 }
 
-.openButton:enabled:hover {
-    background-color: var(--color-accent-hover);
+.openButton:active {
+  background-color: var(--color-accent-active);
 }
 
-.openButton:enabled:active {
-    background-color: var(--color-accent-active);
+.openContent .openButton {
+  margin-block-start: var(--space-24);
 }
 
-.openButton:disabled {
-    border-color: var(--color-control-border);
-    background-color: var(--clor-selected);
-    color: var(--color-muted);
+.readerHeader {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-block-end: 1px solid var(--color-border);
+  background-color: var(--color-canvas);
+}
+
+.readerControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-12);
+  min-height: var(--space-64);
+  padding: var(--space-8) var(--space-24);
+}
+
+.fileTitle {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.message:not(:empty),
+.error:not(:empty) {
+  grid-column: 1 / -1;
+  margin-block-start: var(--space-12);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  color: var(--color-muted);
+}
+
+.error:not(:empty) {
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--radius-control);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+}
+
+@media (width < 480px) {
+  .readerControls {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    padding-inline: var(--space-16);
+  }
+
+  .fileTitle {
+    width: 100%;
+    margin-block-end: var(--space-8);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .openButton {
-        transition: none;
-    }
+  .openButton {
+    transition: none;
+  }
 }

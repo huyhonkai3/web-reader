@@ -3,11 +3,13 @@ import { expect, it } from "vitest";
 
 import { App } from "./App";
 
-it("hiển thị khung mở tệp và khóa hành động chưa triển khai", () => {
+it("hiển thị màn hình mở tệp cùng bộ chọn một tệp TXT", () => {
   const markup = renderToStaticMarkup(<App />);
 
-  expect(markup).toMatch(/<main\b/);
   expect(markup).toMatch(/<h1\b[^>]*>Reader Web<\/h1>/);
-  expect(markup).toContain("Mở truyện từ tệp TXT trên máy.");
-  expect(markup).toMatch(/<button\b[^>]*\bdisabled=""[^>]*>Mở tệp TXT<\/button>/);
+  expect(markup).toContain('type="file"');
+  expect(markup).toContain('accept=".txt"');
+  expect(markup).not.toContain(" multiple");
+  expect(markup).toMatch(/<button\b[^>]*>Mở tệp TXT<\/button>/);
+  expect(markup).not.toContain(" disabled");
 });

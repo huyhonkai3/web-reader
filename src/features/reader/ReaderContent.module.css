@@ -1,15 +1,100 @@
+.reader {
+  overflow-anchor: none;
+}
+
+.toolbar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  border-block-end: 1px solid var(--color-border);
+  background: var(--color-canvas);
+  padding: var(--space-8) var(--space-24);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8) var(--space-12);
+}
+
+.fileTitle {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-inline-start: auto;
+}
+
+.fileTitle:not([hidden]) + .actions {
+  min-height: 47px;
+}
+
+.actions > button,
+.settingsAnchor > button {
+  min-width: var(--control-min-height);
+  min-height: var(--control-min-height);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  font-weight: 600;
+}
+
+.actions > button:hover,
+.settingsAnchor > button:hover {
+  background: var(--color-selected);
+}
+
+.toggle {
+  font-size: 1.25rem;
+}
+
+.settingsAnchor {
+  position: relative;
+}
+
 .content {
-    width: calc(100% - 2 * var(--space-24));
-    max-width: min(62ch, 48rem);
-    margin: var(--space-24) auto 0;
-    padding-block-end: var(--space-64);
-    font: 400 var(--font-size-reader) / var(--line-height-reader) var(--font-serif);
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+  width: calc(100% - 2 * var(--space-24));
+  max-width: min(62ch, 48rem);
+  margin: var(--space-24) auto 0;
+  padding-block-end: var(--space-64);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 @media (width < 768px) {
-    .content {
-        width: calc(100% - 2 * var(--space-16));
-    }
+  .content {
+    width: calc(100% - 2 * var(--space-16));
+  }
+}
+
+@media (width < 480px) {
+  .toolbar {
+    padding-inline: var(--space-16);
+  }
+
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .fileTitle {
+    flex-basis: 100%;
+  }
+
+  .settingsAnchor {
+    position: static;
+  }
 }
