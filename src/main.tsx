@@ -3,14 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app/App";
 
-import "@fontsource/noto-sans/latin-400.css";
-import "@fontsource/noto-sans/vietnamese-400.css";
-import "@fontsource/noto-sans/latin-600.css";
-import "@fontsource/noto-sans/vietnamese-600.css";
-import "@fontsource/noto-serif/latin-400.css";
-import "@fontsource/noto-serif/vietnamese-400.css";
-import "@fontsource/noto-serif/latin-600.css";
-import "@fontsource/noto-serif/vietnamese-600.css";
+import "./styles/fonts.css";
 import "./styles/tokens.css";
 import "./styles/global.css";
 

@@ -61,11 +61,12 @@ export function App() {
           onOpenFile={openFile}
           onSettingsChange={saveTypography}
           settings={settings}
+          savedNotice={session.stored && !warnings && !session.lost ? storageNotice : ""}
           notices={(
             <>
               {notices}
               <div className={styles.message} role="status">
-                {storageNotice}
+                {(!session.stored || warnings || session.lost) && storageNotice}
                 {warnings?.code === "quota" && " Hãy giải phóng dung lượng trình duyệt."}
                 {warnings && <span> Chỉ trong tab này.</span>}
               </div>
