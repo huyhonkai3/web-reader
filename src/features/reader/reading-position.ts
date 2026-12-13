@@ -3,6 +3,24 @@ import { normalizeOffset } from "../reading-progress/reading-progress";
 function rectAt(node: Text, range: Range, offset: number): DOMRect {
   range.setStart(node, offset);
   range.collapse(true);
+
+  const rect = range.getBoundingClientRect();
+
+  if (rect.height > 0 || node.length === 0) {
+    return rect;
+  }
+
+  // Range thu gọn có thể rỗng trên dòng trống hoặc sau LF cuối tệp.
+  const index = Math.min(offset, node.length - 1);
+
+  if (node.data[index] !== "\n") {
+    return rect;
+  }
+
+  // Đo chính ký tự LF để giữ đúng dòng mà không đổi offset đã lưu.
+  range.setStart(node, index);
+  range.setEnd(node, index + 1);
+
   return range.getBoundingClientRect();
 }
 

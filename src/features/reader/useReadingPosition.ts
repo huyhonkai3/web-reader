@@ -117,9 +117,12 @@ export function useReadingPosition(
     article.focus({ preventScroll: true })
     observer.observe(article)
     observer.observe(header)
-    window.addEventListener("scroll", onScroll, { passive: true })
-    document.addEventListener("visibilitychange", flushWhenHidden)
-    document.fonts.addEventListener("loadingdone", restore)
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    // Ghi tiến độ còn chờ khi người dùng rời trang.
+    window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", flushWhenHidden);
+    document.fonts.addEventListener("loadingdone", restore);
 
     return () => {
       // Flush trước khi phiên mới nạp offset, kể cả khi mở lại chính tệp này.
