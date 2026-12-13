@@ -1,18 +1,29 @@
-// Trả null khi khóa thiếu, dữ liệu hỏng hoặc bộ nhớ không truy cập được.
-export function readStoredJson(key: string): unknown {
+export function readStoredJson(key: string) {
+  let raw: string | null;
+
   try {
-    const raw = window.localStorage.getItem(key)
-    return raw === null ? null : JSON.parse(raw)
+    raw = localStorage.getItem(key);
   } catch {
-    return null
+    return { kind: "blocked" } as const;
+  }
+
+  if (raw === null) {
+    return { kind: "missing" } as const;
+  }
+
+  try {
+    const value: unknown = JSON.parse(raw);
+    return { kind: "value", value } as const;
+  } catch {
+    return { kind: "invalid" } as const;
   }
 }
 
 export function writeStoredJson(key: string, value: unknown): boolean {
   try {
-    window.localStorage.setItem(key, JSON.stringify(value))
-    return true
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    return false
+    return false;
   }
 }

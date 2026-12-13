@@ -1,0 +1,159 @@
+.history,
+.empty {
+  width: min(calc(100% - 2 * var(--space-24)), 760px);
+  margin-inline: auto;
+  padding-block: var(--space-64) var(--space-48);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  min-height: 100dvh;
+  max-width: 440px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  padding-block: var(--space-32);
+}
+
+.heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-12);
+}
+
+.empty .heading {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.heading h1 {
+  margin: 0;
+  font: 600 var(--font-size-app-title) / 1.2 var(--font-serif);
+}
+
+.history .heading button {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.privacy {
+  grid-column: 1 / -1;
+}
+
+.heading p,
+.row p,
+.row h3 {
+  margin: 0;
+}
+
+.heading p,
+.metadata p {
+  color: var(--color-muted);
+}
+
+.history h2 {
+  margin-block: var(--space-32) var(--space-12);
+  font-size: 1rem;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin-block: 0 var(--space-12);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-16);
+  align-items: center;
+  border-block-start: 1px solid var(--color-border);
+  padding-block: var(--space-16);
+}
+
+.row h3 {
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.metadata p {
+  margin-block-start: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.history button,
+.empty button {
+  min-height: var(--control-min-height);
+  max-width: 100%;
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  transition: background-color var(--transition-control);
+}
+
+.history button:hover,
+.empty button:hover {
+  background: var(--color-selected);
+}
+
+.history button.primary,
+.empty button.primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.history button.primary:hover,
+.empty button.primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.history button.dangerText,
+.issue,
+.metadata .issue {
+  color: var(--color-error);
+}
+
+@media (width < 600px) {
+  .history,
+  .empty {
+    width: calc(100% - 2 * var(--space-16));
+    padding-block-start: var(--space-32);
+  }
+
+  .history .heading,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .history .heading button {
+    grid-column: auto;
+    grid-row: auto;
+    justify-self: start;
+  }
+}
+
+@media (width < 320px) {
+  .history,
+  .empty {
+    width: calc(100% - 2 * var(--space-8));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history button,
+  .empty button {
+    transition: none;
+  }
+}

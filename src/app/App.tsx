@@ -1,147 +1,138 @@
-import { useCallback, useRef, useState } from "react";
-import type { ChangeEvent, MouseEvent } from "react";
+import { useState } from "react";
 
-import { readTextFile } from "../features/import-text/read-text-file";
-import type {
-  ImportErrorCode,
-  TextDocument,
-} from "../features/import-text/read-text-file";
+import { HistoryScreen } from "../features/history/HistoryScreen";
+import { ReadingDialog } from "../features/history/ReadingDialog";
+import { historyError } from "../features/history/useHistory";
 import { ReaderContent } from "../features/reader/ReaderContent";
 import { loadSettings, saveSettings } from "../features/reading-settings/reading-settings";
 import type { ReadingSettings } from "../features/reading-settings/reading-settings";
+import { StoreError } from "../shared/browser-storage/reader-db";
+import { useReadingFlow } from "./useReadingFlow";
 
 import styles from "./App.module.css";
 
-const importErrorMessages: Record<ImportErrorCode, string> = {
-  INVALID_EXTENSION: "Hãy chọn tệp có đuôi .txt.",
-  EMPTY_TEXT: "Tệp TXT này không có nội dung để đọc.",
-  INVALID_ENCODING:
-    "Tệp không đọc được dưới dạng UTF-8. Hãy lưu lại với mã hóa UTF-8 rồi thử lại.",
-  READ_FAILED: "Không thể mở tệp. Hãy chọn lại tệp và thử lại.",
-};
-
 export function App() {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const activeSelectionId = useRef(0);
-  const [readingSession, setReadingSession] = useState<{
-    document: TextDocument;
-    selectionId: number;
-  } | null>(null);
+  const {
+    fileInputRef, flushReadingRef, reading, error, notice, busy, recovery, dialog,
+    history, openPicker, openFile, onFileChange, resume, openHistory, closeDialog,
+    confirmDelete, retryCleanup, leaveDialog, tryAnotherFile, openSeparately, askDelete,
+  } = useReadingFlow();
+  const { load } = history;
   const [settings, setSettings] = useState(loadSettings);
   const [settingsSaveFailed, setSettingsSaveFailed] = useState(false);
-  const [progressSaveFailed, setProgressSaveFailed] = useState(false);
 
-  const reportProgressSaveFailure = useCallback(() => {
-    setProgressSaveFailed(true);
-  }, []);
-
-  const [importStatus, setImportStatus] = useState<
-    "loading" | ImportErrorCode | null
-  >(null);
-
-  // Chỉ áp dụng kết quả của lần chọn tệp còn hiệu lực.
-  async function handleFileChange(
-    event: ChangeEvent<HTMLInputElement>,
-  ): Promise<void> {
-    const input = event.currentTarget;
-    const file = input.files?.[0];
-
-    if (!file) {
-      return;
-    }
-
-    // Giữ File trước khi xóa giá trị input để lần chọn cùng tệp vẫn phát change.
-    input.value = "";
-
-    const selectionId = ++activeSelectionId.current;
-    setImportStatus("loading");
-    const result = await readTextFile(file);
-
-    // Tệp chọn trước có thể đọc xong sau tệp chọn gần nhất.
-    if (selectionId !== activeSelectionId.current) {
-      return;
-    }
-
-    if (!result.ok) {
-      setImportStatus(result.code);
-      return;
-    }
-
-    setReadingSession({ document: result.document, selectionId });
-    setImportStatus(null);
-  }
-
-  function openFile(event: MouseEvent<HTMLButtonElement>) {
-    event.currentTarget.focus();
-    fileInputRef.current?.click();
-  }
-
-  function changeSettings(next: ReadingSettings) {
+  function saveTypography(next: ReadingSettings) {
     setSettings(next);
-
-    if (!saveSettings(next)) {
-      setSettingsSaveFailed(true);
-    }
+    setSettingsSaveFailed(!saveSettings(next));
   }
 
-  const isLoading = importStatus === "loading";
-  const errorMessage = importStatus && !isLoading
-    ? importErrorMessages[importStatus]
-    : "";
+  const session = reading?.session;
+  const warnings = session?.warning;
+  const storageNotice = session?.lost
+    ? "Bản lưu đã bị xóa. Bạn đang đọc trong tab này."
+    : warnings?.phase === "progress"
+      ? "Không thể lưu vị trí đọc. Bạn vẫn có thể đọc tiếp trong tab này."
+      : warnings?.code === "blocked"
+        ? "Chưa đọc được tiến độ cũ hoặc kho bị chặn. Bạn có thể đọc tạm trong tab này."
+        : warnings?.code === "unsupported" || warnings?.code === "upgrade-blocked"
+          ? historyError(new StoreError(warnings.code))
+          : warnings
+            ? "Không lưu được bản sao. Lần sau bạn cần chọn lại tệp."
+            : session?.stored ? "Đã lưu trong trình duyệt này." : session ? "Đang lưu…" : "";
 
-  const importNotices = (
+  const notices = (
     <>
-      <div className={styles.message} role="status">
-        {isLoading ? "Đang mở truyện…" : ""}
-      </div>
-      <div className={styles.error} role="alert">{errorMessage}</div>
+      <div className={styles.message} role="status">{(busy && !busy.row ? "Đang mở truyện…" : notice)}</div>
+      <div className={styles.error} role="alert">{error}</div>
     </>
   );
 
   return (
     <main>
-      <input
-        accept=".txt"
-        hidden
-        onChange={handleFileChange}
-        ref={fileInputRef}
-        type="file"
-      />
-      {readingSession ? (
+      <input accept=".txt" hidden onChange={onFileChange} ref={fileInputRef} type="file" />
+      {reading && session ? (
         <ReaderContent
-          key={readingSession.selectionId}
-          readingDocument={readingSession.document}
-          settings={settings}
+          key={reading.id}
+          readingDocument={session.document}
+          initialOffset={session.initialOffset}
+          onOffset={session.sample}
+          flushReadingRef={flushReadingRef}
+          onHistory={openHistory}
           onOpenFile={openFile}
-          onProgressSaveFailure={reportProgressSaveFailure}
-          onSettingsChange={changeSettings}
+          onSettingsChange={saveTypography}
+          settings={settings}
           notices={(
             <>
-              {importNotices}
+              {notices}
               <div className={styles.message} role="status">
-                {settingsSaveFailed
-                  ? "Không thể lưu cài đặt chữ. Thay đổi vẫn áp dụng trong tab này."
-                  : ""}
+                {storageNotice}
+                {warnings?.code === "quota" && " Hãy giải phóng dung lượng trình duyệt."}
+                {warnings && <span> Chỉ trong tab này.</span>}
               </div>
-              <div className={styles.message} role="status">
-                {progressSaveFailed
-                  ? "Không thể lưu vị trí đọc. Bạn vẫn có thể đọc tiếp trong tab này."
-                  : ""}
-              </div>
+              {warnings && <button className={styles.retry} onClick={() => void session.flush(true)} type="button">Thử lưu lại</button>}
+              {session.positionInvalid && <p role="status">Vị trí đã lưu không hợp lệ. Truyện được mở từ đầu.</p>}
+              {settingsSaveFailed && (
+                <p role="status">Không thể lưu cài đặt chữ. Thay đổi vẫn áp dụng trong tab này.</p>
+              )}
             </>
           )}
         />
       ) : (
-        <header className={styles.openScreen}>
-          <div className={styles.openContent}>
-            <h1 className={styles.title}>Reader Web</h1>
-            <p className={styles.description}>Mở truyện từ tệp TXT trên máy.</p>
-            <button className={styles.openButton} onClick={openFile} type="button">
-              Mở tệp TXT
-            </button>
-            {importNotices}
-          </div>
-        </header>
+        <HistoryScreen
+          items={history.items}
+          failed={history.failed}
+          loading={history.loading}
+          hasMore={Boolean(history.next)}
+          busyId={busy?.row}
+          recovery={recovery}
+          cleanup={history.cleanup}
+          notices={notices}
+          focusTarget={history.focusTarget}
+          onFocused={history.clearFocus}
+          onOpen={openFile}
+          onResume={(row) => void resume(row)}
+          onRecover={(row, button) => openPicker(button, row)}
+          onDelete={askDelete}
+          onRetryCleanup={(id) => void retryCleanup(id)}
+          onRetry={() => void load(undefined, true)}
+          onMore={() => { if (history.next) void load(history.next); }}
+        />
+      )}
+      {dialog?.kind === "delete" && (
+        <ReadingDialog
+          title={`Xóa «${dialog.recovery.row.displayName}» khỏi lịch sử?`}
+          description={`Bản sao, tiến độ và ${dialog.recovery.row.bookmarkCount} dấu trang sẽ bị xóa khỏi trình duyệt. Tệp gốc trên máy vẫn còn.`}
+          busy={dialog.busy}
+          failed={dialog.failed}
+          onCancel={closeDialog}
+        >
+          <button autoFocus disabled={dialog.busy} onClick={closeDialog} type="button">{dialog.failed ? "Đóng" : "Hủy"}</button>
+          <button aria-disabled={dialog.busy} data-retry onClick={() => void confirmDelete()} type="button">
+            {dialog.failed ? "Thử lại" : "Xóa truyện"}
+          </button>
+        </ReadingDialog>
+      )}
+      {dialog?.kind === "different" && (
+        <ReadingDialog
+          title="Tệp khác với bản đã lưu"
+          description="Bạn muốn mở thành truyện riêng?"
+          onCancel={closeDialog}
+        >
+          <button autoFocus onClick={closeDialog} type="button">Hủy</button>
+          <button type="button" onClick={() => tryAnotherFile(dialog)}>Chọn lại tệp</button>
+          <button type="button" onClick={() => openSeparately(dialog)}>Mở riêng</button>
+        </ReadingDialog>
+      )}
+      {dialog?.kind === "leave" && (
+        <ReadingDialog
+          title="Rời truyện sẽ mất thay đổi chưa lưu."
+          description={dialog.failed ? "Chưa lưu được thay đổi. Bạn có thể thử lại hoặc ở lại." : "Bạn muốn lưu lại trước khi rời truyện?"}
+          onCancel={closeDialog}
+        >
+          <button autoFocus onClick={closeDialog} type="button">Ở lại</button>
+          <button disabled={dialog.busy} onClick={() => void leaveDialog(true)} type="button">Thử lưu lại</button>
+          <button disabled={dialog.busy} onClick={() => void leaveDialog(false)} type="button">Vẫn rời</button>
+        </ReadingDialog>
       )}
     </main>
   );

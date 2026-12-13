@@ -1,19 +1,27 @@
 import { useLayoutEffect, useRef } from "react"
 
 import type { TextDocument } from "../import-text/read-text-file"
-import { loadProgress, saveProgress } from "../reading-progress/reading-progress"
 import type { ReadingSettings } from "../reading-settings/reading-settings"
 import { measureOffset, restoreOffset } from "./reading-position"
 
 export function useReadingPosition(
   readingDocument: TextDocument,
   settings: ReadingSettings,
-  reportSaveFailure: () => void,
+  initialOffset: number,
+  onOffset: (offset: number) => void,
 ) {
   const articleRef = useRef<HTMLElement>(null)
   const headerRef = useRef<HTMLElement>(null)
   const sampleRef = useRef<() => void>(null)
-  const restoreRef = useRef<() => void>(null)
+  const restoreRef = useRef<() => void>(null);
+  const flushRef = useRef<() => void>(null);
+  const adjustInitialRef = useRef<(offset: number) => void>(null);
+  const initialOffsetRef = useRef(initialOffset);
+
+  useLayoutEffect(() => {
+    initialOffsetRef.current = initialOffset;
+    adjustInitialRef.current?.(initialOffset);
+  }, [initialOffset]);
 
   useLayoutEffect(() => {
     const content = articleRef.current
@@ -27,9 +35,8 @@ export function useReadingPosition(
     const article = content
     const header = toolbar
     const node = child
-    const { id } = readingDocument
-    let offset = loadProgress(readingDocument)
-    let savedOffset = offset
+    let offset = initialOffsetRef.current;
+    let submittedOffset = offset;
     let lastAttemptAt = -Infinity
     let timer: number | undefined
     let lastScrollY = window.scrollY
@@ -60,7 +67,7 @@ export function useReadingPosition(
       }
 
       lastScrollY = window.scrollY
-      offset = measureOffset(node, header.getBoundingClientRect().bottom + 2) ?? offset
+      offset = measureOffset(node, header.getBoundingClientRect().bottom + 2) ?? offset;
     }
 
     function cancelTimer() {
@@ -71,24 +78,17 @@ export function useReadingPosition(
     function flush() {
       cancelTimer()
 
-      if (offset === savedOffset) {
-        return
-      }
+      if (offset === submittedOffset) return;
 
-      lastAttemptAt = performance.now()
-
-      // Khóa phiên đọc giữ id của tệp đã đo, kể cả khi App đang đổi truyện.
-      if (saveProgress(id, offset)) {
-        savedOffset = offset
-      } else {
-        reportSaveFailure()
-      }
+      lastAttemptAt = performance.now();
+      submittedOffset = offset;
+      onOffset(offset);
     }
 
     function onScroll() {
       sample()
 
-      if (timer === undefined && offset !== savedOffset) {
+      if (timer === undefined && offset !== submittedOffset) {
         const delay = Math.max(0, 1000 - (performance.now() - lastAttemptAt))
         timer = window.setTimeout(flush, delay)
       }
@@ -112,8 +112,14 @@ export function useReadingPosition(
     })
 
     sampleRef.current = sample
-    restoreRef.current = restore
-    restore()
+    restoreRef.current = restore;
+    flushRef.current = onPageHide;
+    adjustInitialRef.current = (next) => {
+      offset = next;
+      submittedOffset = next;
+      restore();
+    };
+    restore();
     article.focus({ preventScroll: true })
     observer.observe(article)
     observer.observe(header)
@@ -136,14 +142,16 @@ export function useReadingPosition(
       document.removeEventListener("visibilitychange", flushWhenHidden)
       document.fonts.removeEventListener("loadingdone", restore)
       sampleRef.current = null
-      restoreRef.current = null
-    }
-  }, [readingDocument, reportSaveFailure])
+      restoreRef.current = null;
+      flushRef.current = null;
+      adjustInitialRef.current = null;
+    };
+  }, [readingDocument, onOffset]);
 
   // Khôi phục sau đổi chữ ngay cả khi chiều cao và chiều rộng không đổi.
   useLayoutEffect(() => {
     restoreRef.current?.()
   }, [settings.font, settings.fontSize, settings.lineHeight])
 
-  return { articleRef, headerRef, sampleRef }
+  return { articleRef, headerRef, sampleRef, flushRef };
 }

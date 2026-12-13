@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState } from "react"
-import type { CSSProperties, MouseEvent, ReactNode } from "react"
+import { useCallback, useLayoutEffect, useRef, useState } from "react"
+import type { CSSProperties, MouseEvent, ReactNode, RefObject } from "react"
 
 import type { TextDocument } from "../import-text/read-text-file"
 import { ReadingSettingsPanel } from "../reading-settings/ReadingSettingsPanel"
@@ -12,7 +12,10 @@ type ReaderContentProps = {
   readingDocument: TextDocument
   settings: ReadingSettings
   onSettingsChange: (settings: ReadingSettings) => void
-  onProgressSaveFailure: () => void
+  initialOffset: number;
+  onOffset: (offset: number) => void;
+  flushReadingRef: RefObject<(() => void) | null>;
+  onHistory: () => void;
   onOpenFile: (event: MouseEvent<HTMLButtonElement>) => void
   notices: ReactNode
 }
@@ -21,18 +24,29 @@ export function ReaderContent({
   readingDocument,
   settings,
   onSettingsChange,
-  onProgressSaveFailure,
+  initialOffset,
+  onOffset,
+  flushReadingRef,
+  onHistory,
   onOpenFile,
   notices,
 }: ReaderContentProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsButtonRef = useRef<HTMLButtonElement>(null)
-  const { articleRef, headerRef, sampleRef } = useReadingPosition(
+  const { articleRef, headerRef, sampleRef, flushRef } = useReadingPosition(
     readingDocument,
     settings,
-    onProgressSaveFailure,
+    initialOffset,
+    onOffset,
   )
+
+  useLayoutEffect(() => {
+    flushReadingRef.current = () => flushRef.current?.();
+    return () => {
+      flushReadingRef.current = null;
+    };
+  }, [flushReadingRef, flushRef]);
 
   const closeSettings = useCallback(() => setSettingsOpen(false), [])
 
@@ -52,6 +66,7 @@ export function ReaderContent({
           <div className={styles.actions}>
             {!collapsed && (
               <>
+                <button type="button" onClick={onHistory}>Lịch sử</button>
                 <button type="button" onClick={onOpenFile}>Mở tệp TXT</button>
                 <div className={styles.settingsAnchor}>
                   <button

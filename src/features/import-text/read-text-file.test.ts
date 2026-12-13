@@ -14,12 +14,16 @@ it.each(["\n", "\r\n", "\uFEFF\r\n"])(
 
     expect(result).toEqual({
       ok: true,
+      source: expect.any(Blob),
       document: {
         id: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
         displayName: "Truyện.TXT",
         text,
       },
     });
+    if (result.ok) {
+      expect(new Uint8Array(await result.source.arrayBuffer())).toEqual(new TextEncoder().encode(raw));
+    }
   },
 );
 

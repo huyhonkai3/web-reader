@@ -23,7 +23,8 @@ export const defaultSettings: ReadingSettings = {
 const settingsKey = "reader-web:settings:v1"
 
 export function loadSettings(): ReadingSettings {
-  const value = readStoredJson(settingsKey)
+  const result = readStoredJson(settingsKey);
+  const value = result.kind === "value" ? result.value : undefined;
 
   if (!value || typeof value !== "object") {
     return defaultSettings

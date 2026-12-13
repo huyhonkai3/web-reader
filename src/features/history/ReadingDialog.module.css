@@ -1,0 +1,56 @@
+.dialog {
+  width: min(calc(100% - 2 * var(--space-16)), 400px);
+  max-height: calc(100dvh - 2 * var(--space-16));
+  padding: var(--space-24);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
+
+.dialog::backdrop {
+  background: rgb(35 36 31 / 32%);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.dialog p {
+  margin-block: var(--space-16);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+.actions button {
+  min-height: var(--control-min-height);
+  padding: var(--space-8) var(--space-12);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: inherit;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.actions button:last-child:not(:only-child) {
+  border-color: var(--color-accent);
+}
+
+@media (width < 360px) {
+  .dialog {
+    padding: var(--space-16);
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

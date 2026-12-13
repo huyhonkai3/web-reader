@@ -7,6 +7,7 @@ it("hiển thị màn hình mở tệp cùng bộ chọn một tệp TXT", () =>
   const markup = renderToStaticMarkup(<App />);
 
   expect(markup).toMatch(/<h1\b[^>]*>Reader Web<\/h1>/);
+  expect(markup).toContain("Reader Web lưu bản sao TXT");
   expect(markup).toContain('type="file"');
   expect(markup).toContain('accept=".txt"');
   expect(markup).not.toContain(" multiple");
