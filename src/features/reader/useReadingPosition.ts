@@ -21,7 +21,7 @@ export function useReadingPosition(
   readingDocument: TextDocument,
   settings: ReadingSettings,
   initialOffset: number,
-  settingsOpen: boolean,
+  panelView: "settings" | "bookmarks" | undefined,
   toolbarExpanded: boolean,
   onOffset: (offset: number) => void,
   onFontError: (failed: boolean) => void,
@@ -30,6 +30,10 @@ export function useReadingPosition(
   const articleRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const settingsPanelRef = useRef<HTMLElement>(null);
+  const bookmarksPanelRef = useRef<HTMLElement>(null);
+  const measureBookmarkRef = useRef<(remember?: boolean) => number | null>(null);
+  const clearBookmarkRef = useRef<() => void>(null);
+  const jumpRef = useRef<(target: number) => boolean>(null);
   const endSpacerRef = useRef<HTMLDivElement>(null);
   const sampleRef = useRef<() => void>(null);
   const reflowRef = useRef<(force: boolean, keepVisible: boolean) => void>(null);
@@ -48,14 +52,16 @@ export function useReadingPosition(
     const content = articleRef.current;
     const toolbar = headerRef.current;
     const settingsPanel = settingsPanelRef.current;
+    const bookmarksPanel = bookmarksPanelRef.current;
     const endSpacer = endSpacerRef.current;
     const child = content?.firstChild;
 
-    if (!content || !toolbar || !settingsPanel || !endSpacer || !(child instanceof Text)) return;
+    if (!content || !toolbar || !settingsPanel || !bookmarksPanel || !endSpacer || !(child instanceof Text)) return;
 
     const article = content;
     const header = toolbar;
-    const panel = settingsPanel;
+    const typographyPanel = settingsPanel;
+    const marksPanel = bookmarksPanel;
     const spacer = endSpacer;
     const node = child;
 
@@ -67,6 +73,7 @@ export function useReadingPosition(
     let lastScrollY = window.scrollY;
     let lastScrollInput = -Infinity;
     let scrollVersion = 0;
+    let bookmarkAnchor: { version: number; offset: number | null } | undefined;
     let fontRequest = 0;
     let pendingFontScrollVersion: number | undefined;
     let active = true;
@@ -79,8 +86,7 @@ export function useReadingPosition(
       const top = Math.max(0, header.getBoundingClientRect().bottom);
       const viewportWidth = document.documentElement.clientWidth;
       const viewportHeight = window.innerHeight;
-      const gutter = viewportWidth < 320 ? 8 : viewportWidth < 768 ? 16 : 24;
-      const placement = viewportWidth - gutter - articleRect.right >= 332 ? "side" : "bottom";
+      const panel = marksPanel.hidden ? typographyPanel : marksPanel;
       const headerBottom = `${top}px`;
       if (header.style.getPropertyValue("--reader-header-bottom") !== headerBottom) {
         header.style.setProperty("--reader-header-bottom", headerBottom);
@@ -90,6 +96,9 @@ export function useReadingPosition(
 
       // Chừa đệm cuối cho dòng cuối khi bảng ở dưới, để cuộn được tới vùng còn thấy.
       if (!panel.hidden) {
+        const gutter = Number.parseFloat(getComputedStyle(header).paddingInlineEnd);
+        const room = viewportWidth - gutter - articleRect.right;
+        const placement = room >= panel.offsetWidth + 12 ? "side" : "bottom";
         if (panel.dataset.placement !== placement) panel.dataset.placement = placement;
         if (placement === "bottom") bottom = Math.min(bottom, panel.getBoundingClientRect().top);
       }
@@ -168,6 +177,37 @@ export function useReadingPosition(
       lastScrollY = window.scrollY;
     }
 
+    function measureBookmark(remember = false) {
+      if (window.scrollY !== lastScrollY) reflow();
+      if (bookmarkAnchor?.version === scrollVersion) return bookmarkAnchor.offset;
+
+      const measured = measureOffset(node, readLayout(), offset);
+      if (remember) bookmarkAnchor = { version: scrollVersion, offset: measured };
+      return measured;
+    }
+
+    function jump(target: number) {
+      const previousY = window.scrollY;
+      const next = readLayout();
+      if (!restoreOffset(node, target, next)) {
+        // Một vị trí chưa hiện trong vùng đọc không được thay thế tiến độ hiện có.
+        if (window.scrollY !== previousY) window.scrollTo({ top: previousY, behavior: "instant" });
+        lastScrollY = window.scrollY;
+        return false;
+      }
+
+      cancelAnimationFrame(scrollFrame);
+      scrollFrame = 0;
+      offset = target;
+      layout = next;
+      lastScrollY = window.scrollY;
+      scrollVersion += 1;
+      bookmarkAnchor = undefined;
+      updateProgress(next);
+      flush();
+      return true;
+    }
+
     function onScroll() {
       if (scrollFrame || window.scrollY === lastScrollY) return;
       scrollFrame = requestAnimationFrame(() => {
@@ -233,6 +273,9 @@ export function useReadingPosition(
 
     const observer = new ResizeObserver(() => reflow());
     const sample = () => reflow();
+    measureBookmarkRef.current = measureBookmark;
+    clearBookmarkRef.current = () => { bookmarkAnchor = undefined; };
+    jumpRef.current = jump;
     sampleRef.current = sample;
     reflowRef.current = reflow;
     flushRef.current = onPageHide;
@@ -247,7 +290,8 @@ export function useReadingPosition(
     article.focus({ preventScroll: true });
     observer.observe(article);
     observer.observe(header);
-    observer.observe(panel);
+    observer.observe(typographyPanel);
+    observer.observe(marksPanel);
     window.addEventListener("resize", sample);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", noteScrollInput, { passive: true });
@@ -269,6 +313,9 @@ export function useReadingPosition(
       window.removeEventListener("keydown", noteScrollInput);
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", flushWhenHidden);
+      measureBookmarkRef.current = null;
+      clearBookmarkRef.current = null;
+      jumpRef.current = null;
       sampleRef.current = null;
       reflowRef.current = null;
       flushRef.current = null;
@@ -286,11 +333,14 @@ export function useReadingPosition(
 
   useLayoutEffect(() => {
     reflowRef.current?.(true, true);
-  }, [settingsOpen, toolbarExpanded]);
+  }, [panelView, toolbarExpanded]);
 
   useLayoutEffect(() => {
     loadFontRef.current?.(settings.font);
   }, [readingDocument, settings.font]);
 
-  return { articleRef, headerRef, settingsPanelRef, endSpacerRef, sampleRef, flushRef };
+  return {
+    articleRef, headerRef, settingsPanelRef, bookmarksPanelRef, endSpacerRef, sampleRef, flushRef,
+    measureBookmarkRef, clearBookmarkRef, jumpRef,
+  };
 }

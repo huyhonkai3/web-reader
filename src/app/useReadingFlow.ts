@@ -78,12 +78,20 @@ export function useReadingFlow() {
           setDialog((current) => current?.kind === "different" || current?.kind === "leave" ? undefined : current);
         }
       }
+      if (message.kind === "bookmarks" && isStoryId(message.id) && typeof message.generation === "string") {
+        const session = readingRef.current;
+        if (session?.key?.id === message.id && session.key.generation === message.generation) {
+          session.refreshBookmarks();
+        }
+      }
       if (!readingRef.current) void load();
     }
 
     function refresh() {
       if (document.visibilityState !== "visible") return;
-      if (!readingRef.current) void load(undefined, true);
+      const session = readingRef.current;
+      if (session?.key && !session.lost) session.refreshBookmarks();
+      if (!session) void load(undefined, true);
       void validateActive();
     }
 
@@ -209,6 +217,7 @@ export function useReadingFlow() {
         clearRecovery(storyId);
         channel.current?.postMessage({ kind: "changed" });
       },
+      (key) => channel.current?.postMessage({ kind: "bookmarks", ...key }),
     );
 
     readingRef.current = session;

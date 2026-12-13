@@ -135,6 +135,31 @@
   border-color: var(--color-accent);
 }
 
+.actions > .addBookmark {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.actions > .addBookmark:not([aria-disabled="true"]):hover {
+  background: var(--color-accent-hover);
+}
+
+.actions > .addBookmark[aria-disabled="true"] {
+  background: var(--color-selected);
+  color: var(--color-muted);
+}
+
+.actions > .addBookmark[data-added="true"] {
+  animation: addedBookmark 180ms ease-out;
+}
+
+@keyframes addedBookmark {
+  from {
+    background: var(--color-selected);
+    color: var(--color-accent);
+  }
+}
+
 .actions > button:active,
 .toggle:active,
 .skip:active {
@@ -231,8 +256,14 @@
   overscroll-behavior: contain;
 }
 
-.fontWarning {
+.fontWarning,
+.bookmarkNotice {
   color: var(--color-muted);
+}
+
+.bookmarkError {
+  color: var(--color-error);
+  overflow-wrap: anywhere;
 }
 
 .content {
@@ -270,11 +301,11 @@
     visibility: visible;
   }
 
-  .toolbar[data-view="settings"] .actions {
+  .toolbar:is([data-view="settings"], [data-view="bookmarks"]) .actions {
     display: contents;
   }
 
-  .toolbar:not([data-view="settings"]) .actions {
+  .toolbar:is([data-view="tools"], [data-view="compact"]) .actions {
     position: fixed;
     inset-block-start: calc(var(--reader-header-bottom, 52px) + var(--space-8));
     inset-inline-end: var(--reader-gutter);
@@ -305,7 +336,7 @@
     }
   }
 
-  .toolbar[data-view="settings"] .actions > button {
+  .toolbar:is([data-view="settings"], [data-view="bookmarks"]) .actions > button {
     display: none;
   }
 }
@@ -323,6 +354,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .actions > .addBookmark[data-added="true"] {
+    animation: none;
+  }
+
   .toolbar[data-view] .actions,
   .actions > button,
   .toggle,

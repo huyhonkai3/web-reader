@@ -1,4 +1,6 @@
 import { StoreError, storeRequest, withReaderDb } from "../../shared/browser-storage/reader-db";
+import { addBookmarkRecords, bookmarkRange } from "../bookmarks/bookmark-records";
+import type { Bookmark } from "../bookmarks/bookmark-records";
 import type { TextDocument } from "../import-text/read-text-file";
 import { isValidOffset, legacyKey, parsePosition, readLegacyPosition } from "../reading-progress/reading-progress";
 
@@ -51,7 +53,7 @@ async function findStory(tx: IDBTransaction, id: string) {
   return value === undefined ? null : asStory(value);
 }
 
-async function requireStory(tx: IDBTransaction, key: StoryKey): Promise<Story> {
+export async function requireStory(tx: IDBTransaction, key: StoryKey): Promise<Story> {
   const story = await findStory(tx, key.id);
   if (!story || story.generation !== key.generation) throw new StoreError("gone");
   return story;
@@ -168,13 +170,14 @@ type SaveOpening = {
   source?: Blob;
   reuseSource?: boolean;
   offset?: number;
+  bookmarks: readonly Bookmark[];
   byteLength: number;
   expected?: StoryKey;
   createIfMissing: boolean;
 };
 
 export function saveOpening(input: SaveOpening, signal: AbortSignal) {
-  return withReaderDb([...storyStores], "readwrite", async (tx) => {
+  return withReaderDb([...allStores], "readwrite", async (tx) => {
     const { document, expected, source } = input;
     const { id } = document;
     const current = expected ? await requireStory(tx, expected) : await findStory(tx, id);
@@ -216,8 +219,18 @@ export function saveOpening(input: SaveOpening, signal: AbortSignal) {
     }
     if (migrate) await storeRequest(flags.put({ version: 1, id, action: "migration" }));
 
+    // Phiên tạm ghi dấu cùng với bản sao và vị trí. Nếu một phần lỗi, cả giao dịch bị hủy.
+    if (input.bookmarks.some((bookmark) => !isValidOffset(document.text, bookmark.offset))) {
+      throw new StoreError("invalid");
+    }
+    const bookmarks = tx.objectStore("bookmarks");
+    const changes = await addBookmarkRecords(bookmarks, id, input.bookmarks);
+    if (changes.some((change) => change.added)) {
+      story.bookmarkCount = await storeRequest(bookmarks.count(bookmarkRange(id)));
+    }
+
     await storeRequest(tx.objectStore("stories").put(story));
-    return { story, position, offset, cleanup: pending || migrate };
+    return { story, position, offset, cleanup: pending || migrate, changes };
   }, signal);
 }
 
@@ -241,8 +254,7 @@ export function deleteStory(key: StoryKey) {
       await storeRequest(tx.objectStore(name).delete(id));
     }
     // Khóa ghép giới hạn thao tác xóa trong đúng truyện.
-    const range = IDBKeyRange.bound([id, 0], [id, Infinity]);
-    await storeRequest(tx.objectStore("bookmarks").delete(range));
+    await storeRequest(tx.objectStore("bookmarks").delete(bookmarkRange(id)));
     await storeRequest(tx.objectStore("legacyCleanup").put({ version: 1, id, action: "delete" }));
   });
 }

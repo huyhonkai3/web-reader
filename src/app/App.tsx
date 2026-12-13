@@ -28,17 +28,22 @@ export function App() {
 
   const session = reading?.session;
   const warnings = session?.warning;
-  const storageNotice = session?.lost
-    ? "Bản lưu đã bị xóa. Bạn đang đọc trong tab này."
-    : warnings?.phase === "progress"
-      ? "Không thể lưu vị trí đọc. Bạn vẫn có thể đọc tiếp trong tab này."
-      : warnings?.code === "blocked"
-        ? "Chưa đọc được tiến độ cũ hoặc kho bị chặn. Bạn có thể đọc tạm trong tab này."
-        : warnings?.code === "unsupported" || warnings?.code === "upgrade-blocked"
-          ? historyError(new StoreError(warnings.code))
-          : warnings
-            ? "Không lưu được bản sao. Lần sau bạn cần chọn lại tệp."
-            : session?.stored ? "Đã lưu trong trình duyệt này." : session ? "Đang lưu…" : "";
+  function getStorageNotice() {
+    if (!session) return "";
+    if (session.lost) return "Bản lưu đã bị xóa. Bạn đang đọc trong tab này.";
+    if (warnings?.phase === "bookmarks") return "Chưa lưu được dấu trang. Dấu mới chỉ có trong tab này.";
+    if (warnings?.phase === "progress") return "Không thể lưu vị trí đọc. Bạn vẫn có thể đọc tiếp trong tab này.";
+    if (warnings?.code === "blocked") {
+      return "Chưa đọc được tiến độ cũ hoặc kho bị chặn. Bạn có thể đọc tạm trong tab này.";
+    }
+    if (warnings?.code === "unsupported" || warnings?.code === "upgrade-blocked") {
+      return historyError(new StoreError(warnings.code));
+    }
+    if (warnings) return "Không lưu được bản sao. Lần sau bạn cần chọn lại tệp.";
+    return session.stored ? "Đã lưu trong trình duyệt này." : "Đang lưu…";
+  }
+
+  const storageNotice = getStorageNotice();
 
   const notices = (
     <>
@@ -53,6 +58,7 @@ export function App() {
       {reading && session ? (
         <ReaderContent
           key={reading.id}
+          bookmarkSession={session}
           readingDocument={session.document}
           initialOffset={session.initialOffset}
           onOffset={session.sample}
@@ -68,7 +74,7 @@ export function App() {
               <div className={styles.message} role="status">
                 {(!session.stored || warnings || session.lost) && storageNotice}
                 {warnings?.code === "quota" && " Hãy giải phóng dung lượng trình duyệt."}
-                {warnings && <span> Chỉ trong tab này.</span>}
+                {warnings && warnings.phase !== "bookmarks" && <span> Chỉ trong tab này.</span>}
               </div>
               {warnings && <button className={styles.retry} onClick={() => void session.flush(true)} type="button">Thử lưu lại</button>}
               {session.positionInvalid && <p role="status">Vị trí đã lưu không hợp lệ. Truyện được mở từ đầu.</p>}

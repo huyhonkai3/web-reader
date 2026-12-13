@@ -1,0 +1,163 @@
+.panel {
+  position: fixed;
+  inset-block-start: calc(var(--reader-header-bottom, 64px) + var(--space-8));
+  inset-inline-end: var(--reader-gutter);
+  display: grid;
+  gap: var(--space-12);
+  inline-size: min(384px, calc(100% - 2 * var(--reader-gutter)));
+  max-block-size: min(70dvh, calc(100dvh - var(--reader-header-bottom, 64px) - var(--space-16)));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-16);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+  transition: opacity 140ms cubic-bezier(0.2, 0, 0, 1), display 140ms allow-discrete;
+}
+
+.panel[data-placement="bottom"] {
+  inset-block-start: auto;
+  inset-block-end: var(--space-8);
+  max-block-size: min(60dvh, calc(100dvh - var(--reader-header-bottom, 64px) - var(--space-32)));
+}
+
+.panel[hidden] {
+  display: none;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 100ms ease-in, display 100ms allow-discrete;
+}
+
+@starting-style {
+  .panel:not([hidden]) {
+    opacity: 0;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.panel p:where(:not(dialog *)) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.storyName,
+.meta {
+  color: var(--color-muted);
+}
+
+.feedback {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-8);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  align-items: start;
+  border-block-start: 1px solid var(--color-border);
+  padding-block: var(--space-12);
+}
+
+.itemContent {
+  flex: 1 1 13rem;
+  min-inline-size: 0;
+}
+
+.panel button:where(:not(dialog *)) {
+  min-block-size: var(--control-min-height);
+  min-inline-size: var(--control-min-height);
+  padding: var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  transition: background-color var(--transition-control);
+}
+
+.panel button:where(:not(dialog *)):not(:disabled):hover {
+  background: var(--color-selected);
+}
+
+.panel button.primary {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.panel button.primary:not(:disabled):hover {
+  background: var(--color-accent-hover);
+}
+
+.panel button.go {
+  inline-size: 100%;
+  padding: var(--space-4);
+  text-align: start;
+}
+
+.excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 400 1rem / 1.5 var(--font-serif);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.goLabel {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+.meta {
+  margin: var(--space-4);
+  font-size: 0.75rem;
+}
+
+.panel button.remove {
+  color: var(--color-error);
+}
+
+.panel button:disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+button.confirmDelete[data-retry]:last-child:not(:only-child) {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: var(--color-on-accent);
+}
+
+button.confirmDelete[aria-disabled="true"] {
+  cursor: wait;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .panel[hidden],
+  .panel button {
+    transition: none;
+  }
+}
